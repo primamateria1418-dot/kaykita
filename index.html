@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KayKita: Free BIR Invoice & Tax Tools for PH Sellers and Freelancers</title>
+<meta name="description" content="Free, no-signup BIR-compliant invoice generator, consolidated invoice tool, 8% vs graduated tax comparison, and the 31 Dec 2026 e-invoice deadline checker. For Filipino online sellers, micro businesses and freelancers.">
+<style>
+  :root{
+    --ink:#16201c; --paper:#f7f5ef; --accent:#0f6b4f; --gold:#c79a30;
+    --muted:#5d6b64; --card:#ffffff; --hair:#e3ded1; --red:#b3402f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55}
+  .wrap{max-width:920px;margin:0 auto;padding:0 18px}
+  .no-print{}
+  header{padding:30px 0 10px}
+  .brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .brand h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
+  .brand .tag{color:var(--muted);font-size:.9rem}
+  .banner{margin:14px 0 6px;background:#fff6e6;border:1px solid #ecd9a8;border-radius:12px;padding:12px 16px;font-size:.92rem}
+  .banner strong{color:var(--red)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+  .tab{flex:1 1 45%;text-align:center;padding:12px 8px;border:1px solid var(--hair);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600;font-size:.92rem;color:var(--muted)}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .panel{display:none;background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:20px;margin-bottom:26px}
+  .panel.active{display:block}
+  .panel h2{font-size:1.2rem;font-weight:800;margin-bottom:4px}
+  .panel .hint{color:var(--muted);font-size:.88rem;margin-bottom:16px}
+  label{display:block;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border:1px solid var(--hair);border-radius:8px;font-size:.95rem;font-family:inherit;background:#fffdf8}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>div{flex:1 1 200px}
+  .lineitem{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+  .lineitem input{margin:0}
+  .lineitem .desc{flex:2 1 160px}
+  .lineitem .qty{flex:0 0 64px}
+  .lineitem .price{flex:1 1 110px}
+  .lineitem .amt{flex:1 1 100px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .lineitem .rm{flex:0 0 34px}
+  button{cursor:pointer;font-family:inherit}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:11px 18px;font-weight:700;font-size:.92rem}
+  .btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+  .btn.small{padding:7px 12px;font-size:.85rem}
+  .btn.danger{background:transparent;color:var(--red);border:1px solid var(--hair)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .doc{background:#fff;border:1px solid var(--hair);border-radius:10px;padding:22px;margin-top:18px;position:relative;overflow:hidden}
+  .wm{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:2rem;font-weight:800;color:rgba(22,32,28,.06);white-space:nowrap;pointer-events:none;letter-spacing:.02em}
+  .doc h3{font-size:1.05rem;text-align:center;letter-spacing:.06em;margin-bottom:2px}
+  .doc .biz{text-align:center;font-weight:800;font-size:1.05rem}
+  .doc .addr{text-align:center;color:var(--muted);font-size:.82rem;margin-bottom:12px}
+  .doc .meta{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:10px;flex-wrap:wrap;gap:6px}
+  .doc table{width:100%;border-collapse:collapse;font-size:.86rem;margin:8px 0}
+  .doc th,.doc td{border:1px solid var(--hair);padding:6px 8px;text-align:left}
+  .doc th{background:#f3f0e8;text-transform:uppercase;font-size:.72rem;letter-spacing:.04em}
+  .doc td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .doc .totals{margin-top:8px;margin-left:auto;width:260px;font-size:.9rem}
+  .doc .totals div{display:flex;justify-content:space-between;padding:3px 0}
+  .doc .totals .grand{font-weight:800;border-top:2px solid var(--ink);margin-top:4px;padding-top:6px}
+  .doc .tins{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-top:14px;flex-wrap:wrap;gap:6px}
+  .doc .vat-note{font-size:.78rem;color:var(--muted);margin-top:8px}
+  .result{background:#f3f8f5;border:1px solid #cfe3d8;border-radius:10px;padding:16px;margin-top:16px}
+  .result h3{font-size:1rem;margin-bottom:8px}
+  .result .big{font-size:1.4rem;font-weight:800;color:var(--accent)}
+  .result .save{color:var(--accent);font-weight:700}
+  .verdict{border-radius:12px;padding:18px;margin-top:16px}
+  .verdict.covered{background:#fdeeea;border:1px solid #f0c4b8}
+  .verdict.exempt{background:#eef7f1;border:1px solid #cfe3d8}
+  .verdict h3{font-size:1.05rem;margin-bottom:6px}
+  .verdict ul{margin:8px 0 0 18px;font-size:.9rem}
+  .verdict li{margin-bottom:5px}
+  .route{margin-top:12px;font-size:.88rem}
+  .route a{color:var(--accent);font-weight:700}
+  .fine{font-size:.78rem;color:var(--muted);margin-top:14px}
+  footer{padding:26px 0 50px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--hair);margin-top:10px}
+  .contact a{color:var(--accent);font-weight:700}
+  @media print{
+    body *{visibility:hidden}
+    .panel.active .doc,.panel.active .result,.panel.active .verdict,.panel.active~* .doc{visibility:visible}
+    .panel.active{display:block}
+    .no-print,.tabs,header,footer,.actions,.panel:not(.active){display:none!important}
+    .panel.active .doc,.panel.active .result,.panel.active .verdict{position:absolute;left:0;top:0;width:92%;border:none;padding:0}
+  }
+  @media(max-width:560px){.tab{flex:1 1 100%}}
+  /* thank-you / support modal */
+  .overlay{position:fixed;inset:0;background:rgba(20,25,22,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:18px}
+  .overlay.show{display:flex}
+  .modal{background:var(--paper);border-radius:16px;max-width:400px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+  .modal .salamat{color:var(--accent);font-size:.85rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+  .modal h3{font-size:1.25rem;font-weight:800;margin-bottom:10px}
+  .modal p{font-size:.9rem;color:var(--muted);margin-bottom:14px}
+  .qrbox{background:#fff;border:1px solid var(--hair);border-radius:12px;padding:12px;display:inline-block;margin-bottom:6px}
+  .qrbox img{width:200px;height:200px;object-fit:contain;display:block}
+  .qrbox .placeholder{width:200px;height:200px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.78rem;text-align:center;padding:10px;line-height:1.4}
+  .modal .qrname{font-weight:700;font-size:.9rem;margin-top:2px}
+  .modal .optional{font-size:.78rem;color:var(--muted);margin-top:10px}
+  .modal .closebtn{margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap no-print">
+  <header>
+    <div class="brand">
+      <h1 id="brandName">KayKita</h1>
+      <span class="tag">Free BIR invoice &amp; tax tools, for PH sellers and freelancers. No signup, nothing leaves your browser.</span>
+    </div>
+    <div class="banner">
+      <strong>31 December 2026:</strong> online sellers and businesses with gross sales above &#8369;3M must issue structured e-invoices. Under &#8369;3M? You are exempt from e-invoicing but still need proper invoices. Use the checker below to find out where you stand.
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="invoice">Invoice generator</div>
+    <div class="tab" data-tab="consolidated">Consolidated invoice</div>
+    <div class="tab" data-tab="tax">8% vs graduated tax</div>
+    <div class="tab" data-tab="deadline">E-invoice deadline check</div>
+  </div>
+</div>
+
+<!-- ============ INVOICE GENERATOR ============ -->
+<div class="wrap">
+<div class="panel active" id="invoice">
+  <h2>BIR-compliant invoice generator</h2>
+  <p class="hint no-print">Pick your document type, fill in the details, and print or save as PDF. Built for sales invoices, service invoices and official receipts. VAT and non-VAT supported.</p>
+
+  <div class="row no-print">
+    <div>
+      <label>Document type</label>
+      <select id="invType">
+        <option value="SALES INVOICE">Sales Invoice (goods)</option>
+        <option value="SERVICE INVOICE">Service Invoice (services)</option>
+        <option value="OFFICIAL RECEIPT">Official Receipt (services / cash sales)</option>
+      </select>
+    </div>
+    <div>
+      <label>Tax status</label>
+      <select id="invVat">
+        <option value="nonvat">Non-VAT (VAT-exempt, &#8369;3M and below)</option>
+        <option value="vat">VAT-registered (adds 12% VAT)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row no-print">
+    <div><label>Your business name</label><input id="sName" placeholder="e.g. Santos Trading"></div>
+    <div><label>Your TIN</label><input id="sTin" placeholder="000-000-000-000"></div>
+  </div>
+  <div class="row no-print">
+    <div><label>Your address</label><input id="sAddr" placeholder="Street, City, Province"></div>
+    <div><label>Invoice / receipt number</label><input id="invNo" placeholder="e.g. SI-2026-001"></div>
+  </div>
+  <div class="row no-print">
+    <div><label>Date issued</label><input id="invDate" type="date"></div>
+    <div><label>Buyer name</label><input id="bName" placeholder="Customer or client name"></div>
+  </div>
+  <div class="row no-print">
+    <div><label>Buyer address</label><input id="bAddr" placeholder="Customer address"></div>
+    <div><label>Buyer TIN (optional)</label><input id="bTin" placeholder="If VAT-registered buyer"></div>
+  </div>
+
+  <label class="no-print">Items</label>
+  <div class="no-print" id="lines"></div>
+  <div class="no-print"><button class="btn ghost small" id="addLine">+ Add line</button></div>
+
+  <div class="row no-print">
+    <div>
+      <label>Withholding tax deducted by client (optional)</label>
+      <select id="whT">
+        <option value="0">None</option>
+        <option value="0.02">2% (services, non-professional)</option>
+        <option value="0.05">5% (professional fee, &#8369;3M and below)</option>
+        <option value="0.10">10% (professional fee, above &#8369;3M)</option>
+        <option value="0.01">1% (goods / merchandise)</option>
+      </select>
+    </div>
+    <div>
+      <label>Payment notes (optional)</label>
+      <input id="payNote" placeholder="e.g. GCash 0917-000-0000, BPI account">
+    </div>
+  </div>
+
+  <div class="actions no-print">
+    <button class="btn" id="printInv">Print / Save as PDF</button>
+    <button class="btn ghost" id="resetInv">Clear</button>
+    <button class="btn ghost small" id="unlockInv">Unlock pro (no watermark)</button>
+  </div>
+
+  <div class="doc" id="invDoc"></div>
+  <p class="fine no-print">Estimates only, not tax or accounting advice. Confirm rates and format with your CPA or the BIR. The "Non-VAT" label applies if you are not VAT-registered (gross &#8369;3M and below). VAT-registered sellers add 12% output VAT on VATable sales.</p>
+</div>
+
+<!-- ============ CONSOLIDATED INVOICE ============ -->
+<div class="wrap">
+<div class="panel" id="consolidated">
+  <h2>Consolidated invoice for daily cash sales</h2>
+  <p class="hint no-print">For micro sellers: the BIR allows one consolidated invoice or receipt covering multiple small cash sales (each &#8369;500 and below) that add up to &#8369;500 or more in a day. Enter the day's total and issue a single document. Individual receipts are still available on request.</p>
+
+  <div class="row no-print">
+    <div><label>Your business name</label><input id="cName" placeholder="e.g. Aling Rosa Snack Shop"></div>
+    <div><label>Your TIN</label><input id="cTin" placeholder="000-000-000-000"></div>
+  </div>
+  <div class="row no-print">
+    <div><label>Your address</label><input id="cAddr" placeholder="Stall / store location"></div>
+    <div><label>Consolidated receipt number</label><input id="cNo" placeholder="e.g. CR-2026-001"></div>
+  </div>
+  <div class="row no-print">
+    <div><label>Date of sales</label><input id="cDate" type="date"></div>
+    <div><label>Number of cash transactions (optional)</label><input id="cCount" type="number" min="1" placeholder="e.g. 24"></div>
+  </div>
+  <div class="row no-print">
+    <div><label>Total cash sales for the day (&#8369;)</label><input id="cTotal" type="number" min="0" step="0.01" placeholder="e.g. 3200"></div>
+    <div>
+      <label>Tax status</label>
+      <select id="cVat">
+        <option value="nonvat">Non-VAT (VAT-exempt)</option>
+        <option value="vat">VAT-registered (adds 12% VAT)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="actions no-print">
+    <button class="btn" id="printCons">Print / Save as PDF</button>
+    <button class="btn ghost small" id="unlockCons">Unlock pro (no watermark)</button>
+  </div>
+  <div class="doc" id="consDoc"></div>
+  <p class="fine no-print">This consolidated document is a reminder aid. Confirm with the BIR or your CPA whether your situation allows consolidated invoicing, especially above the &#8369;500-per-transaction rule.</p>
+</div>
+
+<!-- ============ TAX COMPARISON ============ -->
+<div class="wrap">
+<div class="panel" id="tax">
+  <h2>8% flat tax vs graduated: which is cheaper?</h2>
+  <p class="hint no-print">For self-employed and freelancers who are NOT VAT-registered (gross &#8369;3M and below). The 8% option replaces both the graduated income tax and the 3% percentage tax. Enter your yearly gross and business expenses to compare.</p>
+
+  <div class="row no-print">
+    <div><label>Yearly gross sales / receipts (&#8369;)</label><input id="tGross" type="number" min="0" step="0.01" placeholder="e.g. 800000"></div>
+    <div><label>Total business expenses / deductions (&#8369;)</label><input id="tExp" type="number" min="0" step="0.01" placeholder="e.g. 300000"></div>
+  </div>
+
+  <div class="actions no-print">
+    <button class="btn" id="calcTax">Compare my options</button>
+  </div>
+
+  <div id="taxResult"></div>
+  <p class="fine no-print">The 8% figure is exact: 8% of gross above &#8369;250,000. The graduated figure is an estimate using the standard TRAIN tax table on gross minus expenses, plus 3% percentage tax on gross. Your real graduated tax can be lower with dependents and other deductions. Always confirm with a CPA before choosing.</p>
+</div>
+
+<!-- ============ DEADLINE CHECKER ============ -->
+<div class="wrap">
+<div class="panel" id="deadline">
+  <h2>Are you covered by the 31 Dec 2026 e-invoice deadline?</h2>
+  <p class="hint no-print">Answer three quick questions. This is a guide, not a formal BIR ruling.</p>
+
+  <div class="no-print">
+    <label>1. Do you sell online (Shopee, Lazada, TikTok Shop, Facebook) or issue invoices from a computerized system?</label>
+    <select id="dOnline">
+      <option value="yes">Yes, I sell online or use a computerized system</option>
+      <option value="no">No, I do not sell online and do not use a computerized system</option>
+    </select>
+
+    <label>2. Is your annual gross sales or receipts above &#8369;3 million?</label>
+    <select id="dAbove">
+      <option value="yes">Yes, above &#8369;3M</option>
+      <option value="no">No, &#8369;3M or below</option>
+      <option value="unsure">I am not sure</option>
+    </select>
+
+    <label>3. Are you VAT-registered?</label>
+    <select id="dVat">
+      <option value="no">No (non-VAT)</option>
+      <option value="yes">Yes (VAT-registered)</option>
+    </select>
+  </div>
+
+  <div class="actions no-print">
+    <button class="btn" id="checkDeadline">Check my status</button>
+  </div>
+
+  <div id="deadlineResult"></div>
+  <p class="fine no-print">Based on BIR RR 26-2025 and RMC 98-2026 (structured e-invoices by 31 Dec 2026 for covered e-commerce sellers and CAS users above the threshold) and RMC 110-2026 (accreditation for e-invoicing service providers). Micro taxpayers at &#8369;3M and below are generally exempt from the structured e-invoice requirement. Verify with the BIR or your CPA.</p>
+</div>
+</div>
+
+<!-- thank-you / support modal -->
+<div class="overlay no-print" id="thanksOverlay">
+  <div class="modal">
+    <div class="salamat">Salamat po!</div>
+    <h3>Thank you for using <span id="thanksBrand">this tool</span></h3>
+    <p id="thanksMsg"></p>
+    <div class="qrbox" id="qrBox"></div>
+    <div class="qrname" id="qrName">Scan with GCash</div>
+    <div style="font-weight:700;font-size:.9rem;margin-top:6px">Suggested: &#8369;50 &nbsp;&#183;&nbsp; &#8369;100 &nbsp;&#183;&nbsp; &#8369;200</div>
+    <div class="optional">Any amount helps. The tool stays free either way, no strings attached.</div>
+    <button class="btn closebtn" id="closeThanks">Close</button>
+  </div>
+</div>
+
+<footer class="wrap no-print contact">
+  <p id="footerText"><span id="footerBrand">KayKita</span> is a free tool, independent of the BIR. LHDN, BIR and platform names belong to their owners. Questions, corrections or partnership inquiries: <a id="contactLink" href="#">contact</a>.</p>
+  <p style="margin-top:6px"><a href="#" id="footerThanks" style="color:var(--accent);font-weight:700">Say thanks / support this tool</a></p>
+  <p style="margin-top:6px">Not tax or accounting advice. Rates change, confirm current figures with the BIR or a CPA.</p>
+</footer>
+
+<script>
+/* ===== Edit this one block to rebrand or add your contact ===== */
+const CONFIG = {
+  brandName: "KayKita",
+  contactText: "hello@yourdomain.com",
+  contactHref: "mailto:hello@yourdomain.com",
+  gcashQr: "qr.png",
+  gcashName: "",
+  proCodes: ["KAYKITA-PRO"],
+  supportMsg: "This tool is free, and it stays free. It costs me money to host and keep it running. If it saved you time or cleared up the confusion, you are welcome to send a thank you via GCash using the QR below. Completely optional. The tool stays free either way."
+};
+/* =============================================================== */
+
+const PHP = n => "\u20B1" + (Number(n)||0).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const $ = id => document.getElementById(id);
+
+// apply config
+$("brandName").textContent = CONFIG.brandName;
+document.title = CONFIG.brandName + ": Free BIR Invoice & Tax Tools for PH Sellers and Freelancers";
+$("contactLink").textContent = CONFIG.contactText;
+$("contactLink").href = CONFIG.contactHref;
+$("footerBrand").textContent = CONFIG.brandName;
+$("thanksBrand").textContent = CONFIG.brandName;
+$("thanksMsg").textContent = CONFIG.supportMsg;
+$("qrName").textContent = CONFIG.gcashName ? ("Scan with GCash \u00B7 send to " + CONFIG.gcashName) : "Scan with GCash";
+(function(){
+  var box=$("qrBox"); var img=new Image();
+  img.alt="GCash QR code";
+  img.onload=function(){ box.innerHTML=""; box.appendChild(img); };
+  img.onerror=function(){ box.innerHTML='<div class="placeholder">GCash QR goes here.<br>Save your QR as qr.png in this folder,<br>or set CONFIG.gcashQr.</div>'; };
+  img.src=CONFIG.gcashQr;
+})();
+var autoThanksShown=false;
+function showThanks(){ $("thanksOverlay").classList.add("show"); }
+function hideThanks(){ $("thanksOverlay").classList.remove("show"); }
+function maybeShowThanks(){ if(!autoThanksShown){ autoThanksShown=true; showThanks(); } }
+$("closeThanks").addEventListener("click",hideThanks);
+$("footerThanks").addEventListener("click",function(e){e.preventDefault();showThanks();});
+$("thanksOverlay").addEventListener("click",function(e){ if(e.target===this) hideThanks(); });
+
+function isPro(){ try{ return localStorage.getItem("kaykita_pro")==="1"; }catch(e){ return false; } }
+function issuedLabel(){ return CONFIG.brandName + (isPro() ? "" : " (free tool)"); }
+function wmHtml(){ return isPro() ? "" : '<div class="wm">Created with '+CONFIG.brandName+'</div>'; }
+function unlockPro(){
+  var code=prompt("Enter your pro access code (it removes the watermark from your invoices).");
+  if(code===null) return;
+  code=code.trim();
+  if(CONFIG.proCodes.indexOf(code)!==-1){
+    try{ localStorage.setItem("kaykita_pro","1"); }catch(e){}
+    alert("Pro unlocked! Watermark removed. Salamat po!");
+    renderInv(); renderCons();
+    var a=$("unlockInv"), b=$("unlockCons"); if(a)a.textContent="Pro unlocked"; if(b)b.textContent="Pro unlocked";
+  } else {
+    alert("That code did not match. Check it, or send your GCash receipt to get a code.");
+  }
+}
+(function(){
+  var a=$("unlockInv"), b=$("unlockCons");
+  if(a)a.addEventListener("click",unlockPro);
+  if(b)b.addEventListener("click",unlockPro);
+  if(isPro()){ if(a)a.textContent="Pro unlocked"; if(b)b.textContent="Pro unlocked"; }
+})();
+
+// tabs
+document.querySelectorAll(".tab").forEach(t=>{
+  t.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    $(t.dataset.tab).classList.add("active");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+// default date = today
+const today = new Date().toISOString().slice(0,10);
+["invDate","cDate"].forEach(id=>{ const el=$(id); if(el) el.value=today; });
+
+/* ---------- Invoice generator ---------- */
+function addLine(desc="",qty="",price=""){
+  const row=document.createElement("div");
+  row.className="lineitem";
+  row.innerHTML=`<input class="desc" placeholder="Description of goods/services" value="${desc}">
+    <input class="qty" type="number" min="1" placeholder="Qty" value="${qty}">
+    <input class="price" type="number" min="0" step="0.01" placeholder="Unit price" value="${price}">
+    <span class="amt">\u20B10.00</span>
+    <button class="btn danger small rm" title="Remove">\u00D7</button>`;
+  $("lines").appendChild(row);
+  row.querySelector(".rm").addEventListener("click",()=>{row.remove();renderInv();});
+  row.querySelectorAll("input").forEach(i=>i.addEventListener("input",renderInv));
+}
+$("addLine").addEventListener("click",()=>addLine());
+
+function readLines(){
+  const out=[];
+  document.querySelectorAll("#lines .lineitem").forEach(r=>{
+    const desc=r.querySelector(".desc").value.trim();
+    const qty=parseFloat(r.querySelector(".qty").value)||0;
+    const price=parseFloat(r.querySelector(".price").value)||0;
+    const amt=qty*price;
+    r.querySelector(".amt").textContent=PHP(amt);
+    if(desc||qty||price) out.push({desc:desc||"Item",qty,price,amt});
+  });
+  return out;
+}
+
+function renderInv(){
+  const lines=readLines();
+  const vat=$("invVat").value==="vat";
+  const wh=parseFloat($("whT").value)||0;
+  let sub=lines.reduce((s,l)=>s+l.amt,0);
+  let vatAmt=0, total=sub;
+  if(vat){ vatAmt=sub*0.12; total=sub+vatAmt; }
+  const whAmt=total*wh;
+  const due=total-whAmt;
+
+  let rows=lines.map(l=>`<tr><td>${escapeHtml(l.desc)}</td><td class="num">${l.qty}</td><td class="num">${PHP(l.price)}</td><td class="num">${PHP(l.amt)}</td></tr>`).join("");
+  if(!rows) rows=`<tr><td colspan="4" style="text-align:center;color:#888">Add your first line item above</td></tr>`;
+
+  let totals=`<div><span>Sales total</span><span>${PHP(sub)}</span></div>`;
+  if(vat) totals+=`<div><span>Output VAT (12%)</span><span>${PHP(vatAmt)}</span></div>`;
+  totals+=`<div class="grand"><span>Total</span><span>${PHP(total)}</span></div>`;
+  if(wh>0) totals+=`<div><span>Less: withholding tax (${(wh*100).toFixed(0)}%)</span><span>-${PHP(whAmt)}</span></div><div class="grand"><span>Amount due</span><span>${PHP(due)}</span></div>`;
+
+  const type=$("invType").value;
+  $("invDoc").innerHTML=`
+    ${wmHtml()}
+    <div class="biz">${escapeHtml($("sName").value)||"Your Business Name"}</div>
+    <div class="addr">${escapeHtml($("sAddr").value)||"Your address"}${$("sTin").value?` &nbsp;|&nbsp; TIN: ${escapeHtml($("sTin").value)}`:""}</div>
+    <h3>${type}</h3>
+    <div class="meta">
+      <span>No. ${escapeHtml($("invNo").value)||"____"}</span>
+      <span>Date: ${$("invDate").value||"____"}</span>
+      <span>${vat?"VAT REG.":"NON-VAT / VAT-EXEMPT"}</span>
+    </div>
+    <div class="meta"><span><strong>Buyer:</strong> ${escapeHtml($("bName").value)||"________________"}</span><span>${escapeHtml($("bAddr").value)||""}</span></div>
+    <table>
+      <thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Unit price</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="totals">${totals}</div>
+    ${vat?`<div class="vat-note">VATable sales: ${PHP(sub)} &nbsp;|&nbsp; Output VAT: ${PHP(vatAmt)}</div>`:`<div class="vat-note">This sale is VAT-exempt (non-VAT, gross receipts not exceeding the &#8369;3,000,000 threshold).</div>`}
+    ${$("payNote").value?`<div class="vat-note">Payment: ${escapeHtml($("payNote").value)}</div>`:""}
+    <div class="tins">
+      <span>Seller TIN: ${escapeHtml($("sTin").value)||"________________"}</span>
+      <span>${$("bTin").value?"Buyer TIN: "+escapeHtml($("bTin").value):""}</span>
+    </div>
+    <div class="vat-note" style="text-align:center;margin-top:10px">Issued via ${issuedLabel()} \u00B7 Not a BIR-printed invoice \u00B7 For BIR EIS submission, use an accredited e-invoicing service if required.</div>
+  `;
+}
+function escapeHtml(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+["invType","invVat","sName","sTin","sAddr","invNo","invDate","bName","bAddr","bTin","whT","payNote"].forEach(id=>$(id).addEventListener("input",renderInv));
+$("printInv").addEventListener("click",()=>{renderInv();window.print();setTimeout(maybeShowThanks,300);});
+$("resetInv").addEventListener("click",()=>{ if(confirm("Clear the invoice?")){ location.reload(); } });
+addLine(); addLine(); renderInv();
+
+/* ---------- Consolidated invoice ---------- */
+function renderCons(){
+  const total=parseFloat($("cTotal").value)||0;
+  const count=parseInt($("cCount").value)||0;
+  const vat=$("cVat").value==="vat";
+  let vatAmt=0, grand=total;
+  if(vat){ vatAmt=total*0.12; grand=total+vatAmt; }
+  $("consDoc").innerHTML=`
+    ${wmHtml()}
+    <div class="biz">${escapeHtml($("cName").value)||"Your Business Name"}</div>
+    <div class="addr">${escapeHtml($("cAddr").value)||"Your address"}${$("cTin").value?` &nbsp;|&nbsp; TIN: ${escapeHtml($("cTin").value)}`:""}</div>
+    <h3>CONSOLIDATED ${vat?"VAT":""}OFFICIAL RECEIPT</h3>
+    <div class="meta">
+      <span>No. ${escapeHtml($("cNo").value)||"____"}</span>
+      <span>Date of sales: ${$("cDate").value||"____"}</span>
+      <span>${vat?"VAT REG.":"NON-VAT / VAT-EXEMPT"}</span>
+    </div>
+    <table>
+      <thead><tr><th>Particulars</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Consolidated cash sales for the day${count?` (${count} transactions, each \u20B1500 and below)`:""}</td><td class="num">${PHP(total)}</td></tr>
+      </tbody>
+    </table>
+    <div class="totals">
+      ${vat?`<div><span>Sales total</span><span>${PHP(total)}</span></div><div><span>Output VAT (12%)</span><span>${PHP(vatAmt)}</span></div>`:""}
+      <div class="grand"><span>Total received</span><span>${PHP(grand)}</span></div>
+    </div>
+    <div class="vat-note">Individual receipts or invoices for specific transactions are available upon request. This document summarizes cash sales where each transaction is \u20B1500 or below, per BIR consolidated invoicing rules.</div>
+    <div class="tins"><span>Seller TIN: ${escapeHtml($("cTin").value)||"________________"}</span></div>
+    <div class="vat-note" style="text-align:center;margin-top:10px">Issued via ${issuedLabel()}</div>
+  `;
+}
+["cName","cTin","cAddr","cNo","cDate","cCount","cTotal","cVat"].forEach(id=>$(id).addEventListener("input",renderCons));
+$("printCons").addEventListener("click",()=>{renderCons();window.print();setTimeout(maybeShowThanks,300);});
+renderCons();
+
+/* ---------- Tax comparison ---------- */
+function graduatedTax(ti){
+  ti=Math.max(0,ti);
+  if(ti<=20000) return 0;
+  if(ti<=33333) return (ti-20000)*0.20;
+  if(ti<=66667) return 2666.67+(ti-33333)*0.25;
+  if(ti<=166667) return 11000+(ti-66667)*0.30;
+  if(ti<=666667) return 41000+(ti-166667)*0.32;
+  if(ti<=1666667) return 201000+(ti-666667)*0.35;
+  return 551000+(ti-1666667)*0.35;
+}
+$("calcTax").addEventListener("click",()=>{
+  const gross=parseFloat($("tGross").value)||0;
+  const exp=parseFloat($("tExp").value)||0;
+  if(gross<=0){ $("taxResult").innerHTML=`<div class="result"><p>Enter your yearly gross sales first.</p></div>`; return; }
+  const eightPct=0.08*Math.max(0,gross-250000);
+  const pctTax=0.03*gross;
+  const grad=graduatedTax(gross-exp);
+  const graduatedTotal=grad+pctTax;
+  const cheaper=eightPct<=graduatedTotal?"8% flat tax":"graduated + 3% percentage tax";
+  const save=Math.abs(eightPct-graduatedTotal);
+  $("taxResult").innerHTML=`
+    <div class="result">
+      <h3>Based on ${PHP(gross)} gross and ${PHP(exp)} expenses:</h3>
+      <div class="row" style="margin:10px 0">
+        <div style="flex:1 1 200px;background:#fff;border:1px solid var(--hair);border-radius:10px;padding:14px">
+          <div style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700">8% flat tax option</div>
+          <div class="big">${PHP(eightPct)}</div>
+          <div style="font-size:.82rem;color:var(--muted)">8% of gross above \u20B1250,000. Replaces graduated tax and percentage tax.</div>
+        </div>
+        <div style="flex:1 1 200px;background:#fff;border:1px solid var(--hair);border-radius:10px;padding:14px">
+          <div style="font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700">Graduated + 3%</div>
+          <div class="big">${PHP(graduatedTotal)}</div>
+          <div style="font-size:.82rem;color:var(--muted)">Graduated tax on net (est. ${PHP(grad)}) + 3% percentage tax on gross (${PHP(pctTax)}).</div>
+        </div>
+      </div>
+      <p class="save">Likely cheaper: ${cheaper}. Difference about ${PHP(save)} per year.</p>
+      <p style="font-size:.85rem;color:var(--muted);margin-top:6px">Rule of thumb: the 8% option usually wins when your expenses are low (below roughly 40-50% of gross). With high documented expenses, graduated can win. Confirm with a CPA.</p>
+    </div>`;
+});
+
+/* ---------- Deadline checker ---------- */
+$("checkDeadline").addEventListener("click",()=>{
+  const online=$("dOnline").value==="yes";
+  const above=$("dAbove").value;
+  const vat=$("dVat").value;
+  const box=$("deadlineResult");
+  let html="";
+  if(above==="no"){
+    html=`<div class="verdict exempt">
+      <h3>You are exempt from the structured e-invoice mandate.</h3>
+      <p>At \u20B13M gross and below (micro taxpayer), you do not need to issue structured e-invoices or transmit to the BIR EIS by 31 Dec 2026.</p>
+      <ul>
+        <li>You still need to issue proper invoices or receipts for your sales. Use the free invoice generator on this site.</li>
+        <li>For daily cash sales of \u20B1500 and below, the consolidated invoice tool gives you one document for the day.</li>
+        <li>Keep tracking your gross so you know if you cross \u20B13M. The rules can change.</li>
+      </ul>
+      <div class="route">Next step: try the <a href="#" onclick="document.querySelector('[data-tab=invoice]').click();return false;">invoice generator</a> or the <a href="#" onclick="document.querySelector('[data-tab=consolidated]').click();return false;">consolidated invoice</a>.</div>
+    </div>`;
+  } else if(above==="yes" && online){
+    html=`<div class="verdict covered">
+      <h3>You are covered. You need a compliant e-invoicing setup by 31 Dec 2026.</h3>
+      <p>As an online seller or CAS user above \u20B13M, you must issue structured e-invoices and submit them to the BIR. A plain PDF or printed invoice is no longer enough.</p>
+      <ul>
+        <li>You need either a BIR-registered computerized accounting system or an accredited e-invoicing service provider (ESP) under RMC 110-2026.</li>
+        <li>Apply for your Permit to Issue and complete EIS certification. Ask any provider to show their current BIR ESP accreditation before you pay.</li>
+        <li>Marketplace sales (Shopee, Lazada, TikTok) still need your own invoices as the seller.</li>
+      </ul>
+      <div class="route">Accredited providers to compare (verify their ESP status): Resibo, InvoSync, Taxumo, QNE / N3 AI Accounting. This tool does not transmit to the BIR, it helps you prepare your documents and know what is required.</div>
+    </div>`;
+  } else if(above==="unsure"){
+    html=`<div class="verdict covered">
+      <h3>You need to confirm your gross first.</h3>
+      <p>The line is \u20B13M in annual gross sales or receipts. Add up a full year of your sales across all channels.</p>
+      <ul>
+        <li>If you are at or below \u20B13M: you are exempt from structured e-invoicing. Use the free invoice tools here.</li>
+        <li>If you are above \u20B13M and sell online or use a computerized system: you are covered and need a compliant e-invoicing setup by 31 Dec 2026.</li>
+      </ul>
+      <div class="route">Tip: track your gross monthly so the deadline is not a surprise. Marketplace payout reports show your gross before deductions.</div>
+    </div>`;
+  } else {
+    html=`<div class="verdict exempt">
+      <h3>Likely exempt, but check your setup.</h3>
+      <p>At \u20B13M and below you are generally exempt from the structured e-invoice mandate. If you use a computerized accounting system registered with the BIR, confirm whether e-invoicing applies to your registration.</p>
+      <ul>
+        <li>Use the free invoice generator for your sales documents.</li>
+        <li>Keep your gross under \u20B13M or plan for the change if you grow past it.</li>
+      </ul>
+    </div>`;
+  }
+  box.innerHTML=html;
+});
+</script>
+</body>
+</html>
