@@ -292,6 +292,16 @@
     <div class="qrname" id="qrName">Scan with GCash</div>
     <div style="font-weight:700;font-size:.9rem;margin-top:6px">Suggested: &#8369;50 &nbsp;&#183;&nbsp; &#8369;100 &nbsp;&#183;&nbsp; &#8369;200</div>
     <div class="optional">Any amount helps. The tool stays free either way, no strings attached.</div>
+    <div class="optional" style="border-top:1px solid var(--hair);padding-top:12px;margin-top:14px;text-align:left">
+      <strong style="color:var(--ink)">Want the pro version (no watermark), or just want to say hi?</strong><br>
+      Leave your email and I will get back to you.
+    </div>
+    <form id="captureForm" style="text-align:left;margin-top:8px">
+      <input type="email" id="capEmail" placeholder="Your email" required style="margin-bottom:8px">
+      <textarea id="capMsg" rows="2" placeholder="Optional: GCash reference for a pro code, feedback, anything" style="margin-bottom:8px;resize:vertical"></textarea>
+      <button type="submit" class="btn" id="capSend" style="width:100%">Send</button>
+      <div id="capStatus" style="font-size:.8rem;margin-top:6px;text-align:center;color:var(--muted)"></div>
+    </form>
     <button class="btn closebtn" id="closeThanks">Close</button>
   </div>
 </div>
@@ -306,12 +316,18 @@
 /* ===== Edit this one block to rebrand or add your contact ===== */
 const CONFIG = {
   brandName: "KayKita",
-  contactText: "hello@yourdomain.com",
-  contactHref: "mailto:hello@yourdomain.com",
+  contactText: "l@lugh.cc",
+  contactHref: "mailto:l@lugh.cc",
   gcashQr: "qr.png",
   gcashName: "",
   proCodes: ["KAYKITA-PRO"],
-  supportMsg: "This tool is free, and it stays free. It costs me money to host and keep it running. If it saved you time or cleared up the confusion, you are welcome to send a thank you via GCash using the QR below. Completely optional. The tool stays free either way."
+  supportMsg: "This tool is free, and it stays free. It costs me money to host and keep it running. If it saved you time or cleared up the confusion, you are welcome to send a thank you via GCash using the QR below. Completely optional. The tool stays free either way.",
+  // ANALYTICS: sign up free at goatcounter.com (email only, no cookies, no consent banner),
+  // then put your site name here, e.g. "kaykita". Leave blank to keep analytics off.
+  goatcounter: "",
+  // DATA CAPTURE: paste your free Formspree endpoint here, e.g. "https://formspree.io/f/abcd1234".
+  // Leave blank and the contact form falls back to opening the visitor's email app.
+  formEndpoint: ""
 };
 /* =============================================================== */
 
@@ -334,8 +350,26 @@ $("qrName").textContent = CONFIG.gcashName ? ("Scan with GCash \u00B7 send to " 
   img.onerror=function(){ box.innerHTML='<div class="placeholder">GCash QR goes here.<br>Save your QR as qr.png in this folder,<br>or set CONFIG.gcashQr.</div>'; };
   img.src=CONFIG.gcashQr;
 })();
+
+/* ---------- analytics: GoatCounter (optional, off until CONFIG.goatcounter is set) ---------- */
+(function(){
+  if(!CONFIG.goatcounter) return;
+  var s=document.createElement("script");
+  s.setAttribute("data-goatcounter","https://"+CONFIG.goatcounter+".goatcounter.com/count");
+  s.async=true;
+  s.src="//gc.zgo.at/count.js";
+  document.head.appendChild(s);
+})();
+function trackEvent(name,title){
+  try{
+    if(window.goatcounter && window.goatcounter.count){
+      window.goatcounter.count({path:"evt-"+name, title:title||name, event:true});
+    }
+  }catch(e){}
+}
+
 var autoThanksShown=false;
-function showThanks(){ $("thanksOverlay").classList.add("show"); }
+function showThanks(){ $("thanksOverlay").classList.add("show"); trackEvent("thanks-modal","Opened support modal"); }
 function hideThanks(){ $("thanksOverlay").classList.remove("show"); }
 function maybeShowThanks(){ if(!autoThanksShown){ autoThanksShown=true; showThanks(); } }
 $("closeThanks").addEventListener("click",hideThanks);
@@ -351,6 +385,7 @@ function unlockPro(){
   code=code.trim();
   if(CONFIG.proCodes.indexOf(code)!==-1){
     try{ localStorage.setItem("kaykita_pro","1"); }catch(e){}
+    trackEvent("pro-unlock","Unlocked pro");
     alert("Pro unlocked! Watermark removed. Salamat po!");
     renderInv(); renderCons();
     var a=$("unlockInv"), b=$("unlockCons"); if(a)a.textContent="Pro unlocked"; if(b)b.textContent="Pro unlocked";
@@ -365,6 +400,36 @@ function unlockPro(){
   if(isPro()){ if(a)a.textContent="Pro unlocked"; if(b)b.textContent="Pro unlocked"; }
 })();
 
+/* ---------- data capture form (email + message) ---------- */
+(function(){
+  var f=$("captureForm");
+  if(!f) return;
+  f.addEventListener("submit",function(e){
+    e.preventDefault();
+    var email=$("capEmail").value.trim();
+    var msg=$("capMsg").value.trim();
+    var status=$("capStatus");
+    if(!email){ status.textContent="Please add your email."; return; }
+    trackEvent("capture-submit","Submitted contact form");
+    if(CONFIG.formEndpoint){
+      fetch(CONFIG.formEndpoint,{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Accept":"application/json"},
+        body:JSON.stringify({email:email,message:msg,source:"kaykita-tool"})
+      }).then(function(r){
+        if(r.ok){ status.textContent="Salamat! Got it, I will reply to your email."; f.reset(); }
+        else { status.textContent="Something went wrong. Please email me directly."; }
+      }).catch(function(){ status.textContent="Could not send. Please email me directly."; });
+    } else {
+      var subject=encodeURIComponent("KayKita tool: message");
+      var body=encodeURIComponent("Reply-to: "+email+"\n\n"+(msg||"(no message)")+"\n\n(sent from the KayKita tool)");
+      window.location.href="mailto:"+CONFIG.contactText+"?subject="+subject+"&body="+body;
+      status.textContent="Opening your email app...";
+      f.reset();
+    }
+  });
+})();
+
 // tabs
 document.querySelectorAll(".tab").forEach(t=>{
   t.addEventListener("click",()=>{
@@ -372,6 +437,7 @@ document.querySelectorAll(".tab").forEach(t=>{
     document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
     t.classList.add("active");
     $(t.dataset.tab).classList.add("active");
+    trackEvent("tool-"+t.dataset.tab,"Opened tool");
     window.scrollTo({top:0,behavior:"smooth"});
   });
 });
@@ -454,7 +520,7 @@ function renderInv(){
 }
 function escapeHtml(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 ["invType","invVat","sName","sTin","sAddr","invNo","invDate","bName","bAddr","bTin","whT","payNote"].forEach(id=>$(id).addEventListener("input",renderInv));
-$("printInv").addEventListener("click",()=>{renderInv();window.print();setTimeout(maybeShowThanks,300);});
+$("printInv").addEventListener("click",()=>{renderInv();window.print();trackEvent("print-invoice","Printed invoice");setTimeout(maybeShowThanks,300);});
 $("resetInv").addEventListener("click",()=>{ if(confirm("Clear the invoice?")){ location.reload(); } });
 addLine(); addLine(); renderInv();
 
@@ -491,7 +557,7 @@ function renderCons(){
   `;
 }
 ["cName","cTin","cAddr","cNo","cDate","cCount","cTotal","cVat"].forEach(id=>$(id).addEventListener("input",renderCons));
-$("printCons").addEventListener("click",()=>{renderCons();window.print();setTimeout(maybeShowThanks,300);});
+$("printCons").addEventListener("click",()=>{renderCons();window.print();trackEvent("print-consolidated","Printed consolidated receipt");setTimeout(maybeShowThanks,300);});
 renderCons();
 
 /* ---------- Tax comparison ---------- */
@@ -515,6 +581,7 @@ $("calcTax").addEventListener("click",()=>{
   const graduatedTotal=grad+pctTax;
   const cheaper=eightPct<=graduatedTotal?"8% flat tax":"graduated + 3% percentage tax";
   const save=Math.abs(eightPct-graduatedTotal);
+  trackEvent("tax-compare","Used tax comparison");
   $("taxResult").innerHTML=`
     <div class="result">
       <h3>Based on ${PHP(gross)} gross and ${PHP(exp)} expenses:</h3>
@@ -540,6 +607,7 @@ $("checkDeadline").addEventListener("click",()=>{
   const online=$("dOnline").value==="yes";
   const above=$("dAbove").value;
   const vat=$("dVat").value;
+  trackEvent("deadline-check","Used deadline checker");
   const box=$("deadlineResult");
   let html="";
   if(above==="no"){
